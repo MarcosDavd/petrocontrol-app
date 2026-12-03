@@ -7,6 +7,8 @@ import { EmptyState, PageHeader } from '@/components/page-header';
 import { AlertasJornada, tieneAlertas } from '@/components/alertas-jornada';
 import { formatoFechaHora, formatoGalones, formatoSoles } from '@/lib/formato';
 import { rangoFechas } from '@/lib/rango-fechas';
+import { paginar } from '@/lib/paginacion';
+import { Paginador, hrefConPagina } from '@/components/paginador';
 import { exigirAdmin } from '@/lib/sesion';
 
 export const metadata = { title: 'Reportes' };
@@ -50,10 +52,12 @@ function TablaAcumulado({ filas, titulo }: { filas: { nombre: string; datos: Acu
   );
 }
 
+const ALERTAS_POR_PAGINA = 15;
+
 export default async function ReportesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ desde?: string; hasta?: string }>;
+  searchParams: Promise<{ desde?: string; hasta?: string; pagina?: string }>;
 }) {
   await exigirAdmin();
   const params = await searchParams;
@@ -125,6 +129,9 @@ export default async function ReportesPage({
   }));
 
   const conAlertas = jornadas.filter(tieneAlertas);
+  // Los totales usan todas las jornadas del período; solo la lista de alertas se pagina
+  const paginacion = paginar(conAlertas.length, params.pagina, ALERTAS_POR_PAGINA);
+  const alertasPagina = conAlertas.slice(paginacion.skip, paginacion.skip + paginacion.take);
 
   // Mismo lenguaje que el inicio: card tintada; en rojo solo lo que pide atención (faltante)
   const kpis = [
@@ -204,6 +211,12 @@ export default async function ReportesPage({
             ))}
           </ul>
         )}
+        <Paginador
+          paginacion={paginacion}
+          total={conAlertas.length}
+          href={(n) => hrefConPagina('/reportes', { desde, hasta }, n)}
+          etiqueta="Páginas de jornadas con alertas"
+        />
       </section>
 
       <section className="card">

@@ -3,6 +3,8 @@ import { ChevronRight, CircleCheck, ClipboardList, PlayCircle, Timer } from 'luc
 import { db } from '@/lib/db';
 import { EmptyState, PageHeader } from '@/components/page-header';
 import { AlertasJornada, tieneAlertas } from '@/components/alertas-jornada';
+import { Paginador, hrefConPagina } from '@/components/paginador';
+import { paginar } from '@/lib/paginacion';
 import { formatoFechaHora, formatoGalones, formatoSoles } from '@/lib/formato';
 import { obtenerLecturasPrevias } from '@/lib/jornadas-servicio';
 import { exigirUsuario, type UsuarioActual } from '@/lib/sesion';
@@ -11,10 +13,16 @@ import { AbrirJornadaForm, type MaquinaOpcion } from './abrir-jornada-form';
 
 export const metadata = { title: 'Jornadas' };
 
+const CERRADAS_POR_PAGINA = 20;
+
 /** El admin ve todo; un empleado, solo las máquinas de su estación y sus propias jornadas. */
-async function getDatos(usuario: UsuarioActual) {
+async function getDatos(usuario: UsuarioActual, paginaPedida: string | undefined) {
   const empleado = usuario.rol === 'EMPLEADO' ? usuario.empleado : null;
   const soloEmpleado = empleado ? { empleadoId: empleado.id } : {};
+
+  const filtroCerradas = { estado: 'CERRADA' as const, ...soloEmpleado };
+  const totalCerradas = await db.jornada.count({ where: filtroCerradas });
+  const paginacion = paginar(totalCerradas, paginaPedida, CERRADAS_POR_PAGINA);
 
   const [maquinas, empleados, abiertas, cerradas] = await Promise.all([
     db.maquina.findMany({
@@ -33,10 +41,11 @@ async function getDatos(usuario: UsuarioActual) {
       orderBy: { inicio: 'desc' },
     }),
     db.jornada.findMany({
-      where: { estado: 'CERRADA', ...soloEmpleado },
+      where: filtroCerradas,
       include: { empleado: true, maquina: true, estacion: true, lecturas: { include: { combustible: true } } },
-      orderBy: { inicio: 'desc' },
-      take: 30,
+      orderBy: [{ inicio: 'desc' }, { id: 'desc' }],
+      skip: paginacion.skip,
+      take: paginacion.take,
     }),
   ]);
 
@@ -71,14 +80,16 @@ async function getDatos(usuario: UsuarioActual) {
     })),
     abiertas,
     cerradas,
+    totalCerradas,
+    paginacion,
   };
 }
 
-export default async function JornadasPage({ searchParams }: { searchParams: Promise<{ eliminada?: string }> }) {
+export default async function JornadasPage({ searchParams }: { searchParams: Promise<{ eliminada?: string; pagina?: string }> }) {
   const usuario = await exigirUsuario();
-  const { eliminada } = await searchParams;
+  const { eliminada, pagina } = await searchParams;
   const esEmpleado = usuario.rol === 'EMPLEADO';
-  const { maquinas, empleados, abiertas, cerradas } = await getDatos(usuario);
+  const { maquinas, empleados, abiertas, cerradas, totalCerradas, paginacion } = await getDatos(usuario, pagina);
   // Un empleado no puede tener dos jornadas abiertas: con una en curso, solo le queda cerrarla
   const puedeAbrir = !esEmpleado || abiertas.length === 0;
 
@@ -211,6 +222,12 @@ export default async function JornadasPage({ searchParams }: { searchParams: Pro
                 </li>
               ))}
             </ul>
+            <Paginador
+              paginacion={paginacion}
+              total={totalCerradas}
+              href={(n) => hrefConPagina('/jornadas', {}, n)}
+              etiqueta="Páginas de jornadas cerradas"
+            />
           </>
         )}
       </section>

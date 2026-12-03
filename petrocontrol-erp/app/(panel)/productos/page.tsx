@@ -3,14 +3,19 @@ import { db } from '@/lib/db';
 import { EmptyState, PageHeader } from '@/components/page-header';
 import { formatoFecha, formatoSoles } from '@/lib/formato';
 import { campoPrecioEstacion } from '@/lib/precios';
+import { paginar } from '@/lib/paginacion';
+import { Paginador, hrefConPagina } from '@/components/paginador';
 import { exigirAdmin } from '@/lib/sesion';
 
 export const metadata = { title: 'Productos y precios' };
 
-const HISTORIAL_MAXIMO = 40;
+const HISTORIAL_POR_PAGINA = 20;
 
-export default async function ProductosPage() {
+export default async function ProductosPage({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
   await exigirAdmin();
+  const { pagina } = await searchParams;
+  const totalHistorial = await db.historialPrecio.count();
+  const paginacion = paginar(totalHistorial, pagina, HISTORIAL_POR_PAGINA);
   const ahora = new Date();
   const [estaciones, combustibles, precios, historial] = await Promise.all([
     db.estacion.findMany({ select: { id: true, nombre: true, activa: true }, orderBy: { nombre: 'asc' } }),
@@ -23,7 +28,8 @@ export default async function ProductosPage() {
     db.historialPrecio.findMany({
       include: { estacion: { select: { nombre: true } }, combustible: { select: { nombre: true } } },
       orderBy: [{ vigenteDesde: 'desc' }, { id: 'desc' }],
-      take: HISTORIAL_MAXIMO,
+      skip: paginacion.skip,
+      take: paginacion.take,
     }),
   ]);
 
@@ -229,9 +235,12 @@ export default async function ProductosPage() {
                 </tbody>
               </table>
             </div>
-            {historial.length === HISTORIAL_MAXIMO && (
-              <p className="mt-3 text-xs text-muted">Se muestran los {HISTORIAL_MAXIMO} cambios más recientes.</p>
-            )}
+            <Paginador
+              paginacion={paginacion}
+              total={totalHistorial}
+              href={(n) => hrefConPagina('/productos', {}, n)}
+              etiqueta="Páginas del historial de precios"
+            />
           </>
         )}
       </section>

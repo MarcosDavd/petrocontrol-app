@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, History, SlidersHorizontal, Truck } from 'lucide-react';
+import { History, SlidersHorizontal, Truck } from 'lucide-react';
 import { db } from '@/lib/db';
 import { EmptyState, PageHeader } from '@/components/page-header';
 import { InventarioTanques } from '@/components/inventario-tanques';
+import { Paginador, hrefConPagina } from '@/components/paginador';
 import { formatoFecha, formatoGalones } from '@/lib/formato';
 import { paginar } from '@/lib/paginacion';
 import { obtenerResumenTanques } from '@/lib/tanques-servicio';
@@ -64,13 +65,8 @@ export default async function InventarioPage({
     null;
 
   /** Enlace a otra página de movimientos conservando la estación elegida. */
-  const hrefPagina = (pagina: number) => {
-    const query = new URLSearchParams();
-    if (estacionId !== null) query.set('estacion', String(estacionId));
-    if (pagina > 1) query.set('pagina', String(pagina));
-    const texto = query.toString();
-    return texto ? `/inventario?${texto}` : '/inventario';
-  };
+  const hrefPagina = (pagina: number) => hrefConPagina('/inventario', { estacion: estacionId }, pagina);
+
 
   return (
     <div className="space-y-6">
@@ -182,36 +178,7 @@ export default async function InventarioPage({
             </ul>
           )}
 
-          {paginacion.totalPaginas > 1 && (
-            <nav aria-label="Páginas de movimientos" className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4 text-sm">
-              <p className="tabular-nums text-muted">
-                {paginacion.desde}–{paginacion.hasta} de {totalMovimientos}
-              </p>
-              <div className="flex items-center gap-2">
-                {paginacion.pagina > 1 ? (
-                  <Link href={hrefPagina(paginacion.pagina - 1)} scroll={false} className="btn-ghost px-3 py-2" rel="prev">
-                    <ChevronLeft className="h-4 w-4" aria-hidden />Anterior
-                  </Link>
-                ) : (
-                  <span aria-disabled className="btn-ghost pointer-events-none px-3 py-2 opacity-40">
-                    <ChevronLeft className="h-4 w-4" aria-hidden />Anterior
-                  </span>
-                )}
-                <span className="tabular-nums text-muted" aria-current="page">
-                  {paginacion.pagina} / {paginacion.totalPaginas}
-                </span>
-                {paginacion.pagina < paginacion.totalPaginas ? (
-                  <Link href={hrefPagina(paginacion.pagina + 1)} scroll={false} className="btn-ghost px-3 py-2" rel="next">
-                    Siguiente<ChevronRight className="h-4 w-4" aria-hidden />
-                  </Link>
-                ) : (
-                  <span aria-disabled className="btn-ghost pointer-events-none px-3 py-2 opacity-40">
-                    Siguiente<ChevronRight className="h-4 w-4" aria-hidden />
-                  </span>
-                )}
-              </div>
-            </nav>
-          )}
+          <Paginador paginacion={paginacion} total={totalMovimientos} href={hrefPagina} etiqueta="Páginas de movimientos" />
         </div>
       </section>
     </div>

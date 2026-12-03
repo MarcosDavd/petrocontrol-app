@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, CircleAlert, Clock, Fuel, Gauge, Pencil } from 'lucide-react';
+import { paginar } from '@/lib/paginacion';
+import { Paginador, hrefConPagina } from '@/components/paginador';
 import { db } from '@/lib/db';
 import { EmptyState, PageHeader } from '@/components/page-header';
 import { BotonEstado } from '@/components/boton-estado';
@@ -9,19 +11,31 @@ import { exigirAdmin } from '@/lib/sesion';
 
 const DIRECCION = { SUBE: 'Sube (de menor a mayor)', BAJA: 'Baja (de mayor a menor)' } as const;
 
-async function getMaquina(id: number) {
-  return db.maquina.findUnique({
+const JORNADAS_POR_PAGINA = 10;
+
+async function getMaquina(id: number, paginaPedida: string | undefined) {
+  const maquina = await db.maquina.findUnique({
     where: { id },
     include: {
       estacion: true,
       productos: { select: { combustibleId: true } },
-      jornadas: {
-        include: { empleado: true },
-        orderBy: { inicio: 'desc' },
-        take: 10,
-      },
+      _count: { select: { jornadas: true } },
     },
   });
+  if (!maquina) return null;
+
+  const paginacion = paginar(maquina._count.jornadas, paginaPedida, JORNADAS_POR_PAGINA);
+  const [jornadas, abierta] = await Promise.all([
+    db.jornada.findMany({
+      where: { maquinaId: id },
+      include: { empleado: true },
+      orderBy: [{ inicio: 'desc' }, { id: 'desc' }],
+      skip: paginacion.skip,
+      take: paginacion.take,
+    }),
+    db.jornada.findFirst({ where: { maquinaId: id, estado: 'ABIERTA' }, include: { empleado: true } }),
+  ]);
+  return { ...maquina, jornadas, abierta, paginacion };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -30,19 +44,25 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: maquina ? maquina.nombre : 'Máquina' };
 }
 
-export default async function MaquinaPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MaquinaPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ pagina?: string }>;
+}) {
   await exigirAdmin();
   const { id } = await params;
   const maquinaId = Number(id);
   if (!Number.isInteger(maquinaId) || maquinaId <= 0) notFound();
 
   const [maquina, combustibles] = await Promise.all([
-    getMaquina(maquinaId),
+    getMaquina(maquinaId, (await searchParams).pagina),
     db.combustible.findMany({ orderBy: { id: 'asc' } }),
   ]);
   if (!maquina) notFound();
 
-  const abierta = maquina.jornadas.find((j) => j.estado === 'ABIERTA');
+  const { abierta } = maquina;
   const asignados = new Set(maquina.productos.map((p) => p.combustibleId));
   // El contador vuelve a 0 al llegar a este valor (se guarda en centésimas de galón)
   const maximoContador = (Number(maquina.moduloContador) - 1) / 100;
@@ -148,7 +168,7 @@ export default async function MaquinaPage({ params }: { params: Promise<{ id: st
         </div>
 
         <div className="card">
-          <h2 className="card-title"><Clock className="h-5 w-5 text-primary" aria-hidden />Últimas jornadas</h2>
+          <h2 className="card-title"><Clock className="h-5 w-5 text-primary" aria-hidden />Jornadas</h2>
           {maquina.jornadas.length === 0 ? (
             <EmptyState>Esta máquina todavía no tiene jornadas.</EmptyState>
           ) : (
@@ -173,6 +193,12 @@ export default async function MaquinaPage({ params }: { params: Promise<{ id: st
               ))}
             </ul>
           )}
+          <Paginador
+            paginacion={maquina.paginacion}
+            total={maquina._count.jornadas}
+            href={(n) => hrefConPagina(`/estaciones/maquinas/${maquina.id}`, {}, n)}
+            etiqueta="Páginas de jornadas de la máquina"
+          />
         </div>
       </section>
     </div>
