@@ -157,10 +157,6 @@ export default async function MaquinaPage({
               <dd className="text-right font-medium">{DIRECCION[maquina.direccionProductos]}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 py-2.5">
-              <dt className="text-muted">Totalizador general</dt>
-              <dd className="text-right font-medium">{DIRECCION[maquina.direccionTotalizador]}</dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-4 py-2.5">
               <dt className="text-muted">Vuelve a cero después de</dt>
               <dd className="text-right font-medium tabular-nums">{formatoNumero(maximoContador)}</dd>
             </div>

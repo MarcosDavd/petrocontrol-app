@@ -197,10 +197,10 @@ export default async function ReportesPage({
       <section className="card">
         <h2 className="card-title"><CircleAlert className="h-5 w-5 text-danger" aria-hidden />Jornadas con alertas ({conAlertas.length})</h2>
         {conAlertas.length === 0 ? (
-          <EmptyState>Sin faltantes, saltos de contador ni diferencias de totalizador en el período.</EmptyState>
+          <EmptyState>Sin faltantes ni saltos de contador en el período.</EmptyState>
         ) : (
           <ul className="divide-y divide-border">
-            {conAlertas.map((jornada) => (
+            {alertasPagina.map((jornada) => (
               <li key={jornada.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <Link href={`/jornadas/${jornada.id}`} className="min-w-0 text-sm hover:text-primary">
                   <span className="font-semibold">{jornada.empleado.nombre}</span>

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   calcularCuadreCaja,
-  calcularDiferenciaControl,
   calcularGalonesContador,
   calcularGalonesProducto,
   calcularImporte,
@@ -63,12 +62,6 @@ describe('calcularImporte', () => {
     const precio = 1_420n;
 
     expect(calcularImporte(galones, precio)).toBe(586_531n);
-  });
-});
-
-describe('calcularDiferenciaControl', () => {
-  it('calcula la diferencia entre totalizador y productos', () => {
-    expect(calcularDiferenciaControl(1000n, 1000n)).toBe(0n);
   });
 });
 

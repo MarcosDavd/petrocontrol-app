@@ -96,8 +96,6 @@ export function EditarJornadaForm({
   hora: horaInicial,
   fechaCierre: fechaCierreInicial,
   horaCierre: horaCierreInicial,
-  totalizadorEntrada: totEntradaInicial,
-  totalizadorSalida: totSalidaInicial,
   notas: notasIniciales,
   lecturas: lecturasIniciales,
   modulo,
@@ -106,7 +104,7 @@ export function EditarJornadaForm({
   jornadaId: number;
   cerrada: boolean;
   /**
-   * Corrección hecha por el empleado: lecturas, totalizador y notas. El empleado, la fecha y la hora
+   * Corrección hecha por el empleado: lecturas y notas. El empleado, la fecha y la hora
    * se muestran fijos (el servidor conserva los guardados) y solo los cambia el admin.
    */
   soloLecturas?: boolean;
@@ -116,8 +114,6 @@ export function EditarJornadaForm({
   hora: string;
   fechaCierre: string;
   horaCierre: string;
-  totalizadorEntrada: string;
-  totalizadorSalida: string;
   notas: string;
   lecturas: LecturaEditable[];
   modulo: string;
@@ -129,8 +125,6 @@ export function EditarJornadaForm({
   const [hora, setHora] = useState(horaInicial);
   const [fechaCierre, setFechaCierre] = useState(fechaCierreInicial);
   const [horaCierre, setHoraCierre] = useState(horaCierreInicial);
-  const [totEntrada, setTotEntrada] = useState(totEntradaInicial);
-  const [totSalida, setTotSalida] = useState(totSalidaInicial);
   const [notas, setNotas] = useState(notasIniciales);
   const [lecturas, setLecturas] = useState(lecturasIniciales);
 
@@ -277,19 +271,6 @@ export function EditarJornadaForm({
               </fieldset>
             );
           })}
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="ed-tot-entrada" className="label">Totalizador general de entrada (opcional)</label>
-            <input id="ed-tot-entrada" name="totalizadorEntrada" inputMode="decimal" value={totEntrada} onChange={(e) => setTotEntrada(e.target.value)} className="field tabular-nums" />
-          </div>
-          {cerrada && (
-            <div>
-              <label htmlFor="ed-tot-salida" className="label">Totalizador general de salida (opcional)</label>
-              <input id="ed-tot-salida" name="totalizadorSalida" inputMode="decimal" value={totSalida} onChange={(e) => setTotSalida(e.target.value)} className="field tabular-nums" />
-            </div>
-          )}
         </div>
       </section>
 

@@ -4,7 +4,7 @@ import { ArrowLeft, Banknote, CircleCheck, Gauge, Pencil, StopCircle, Trash2 } f
 import { db } from '@/lib/db';
 import { PageHeader } from '@/components/page-header';
 import { AlertasJornada } from '@/components/alertas-jornada';
-import { formatoFechaHora, formatoGalones, formatoNumero, formatoSoles } from '@/lib/formato';
+import { formatoFechaHora, formatoNumero, formatoSoles } from '@/lib/formato';
 import { eliminarPagoAction } from '../actions';
 import { CerrarJornadaForm } from './cerrar-jornada-form';
 import { AgregarPagoForm } from './agregar-pago-form';
@@ -162,12 +162,6 @@ export default async function JornadaDetallePage({
             )}
           </table>
         </div>
-        {(jornada.totalizadorEntrada !== null || jornada.totalizadorSalida !== null) && (
-          <p className="mt-3 text-xs text-muted">
-            Totalizador general: de {formatoNumero(jornada.totalizadorEntrada)} a {formatoNumero(jornada.totalizadorSalida)}
-            {jornada.galonesTotalizador !== null && ` (${formatoGalones(jornada.galonesTotalizador)})`}
-          </p>
-        )}
         {jornada.notas && <p className="mt-2 text-sm text-muted">Notas: {jornada.notas}</p>}
       </section>
 
@@ -178,7 +172,6 @@ export default async function JornadaDetallePage({
             jornadaId={jornada.id}
             modulo={jornada.maquina.moduloContador.toString()}
             direccion={jornada.maquina.direccionProductos}
-            conTotalizador={jornada.totalizadorEntrada !== null}
             empleado={jornada.empleado.nombre}
             horarioFin={jornada.empleado.horarioFin}
             fechaSugerida={fechaFinSugerida}

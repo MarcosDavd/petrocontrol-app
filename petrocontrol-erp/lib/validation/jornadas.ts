@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { HORA_REGEX } from '../turnos';
 
-const opcional = z.string().trim().optional().or(z.literal(''));
-
 export const abrirJornadaSchema = z.object({
   maquinaId: z.coerce.number().int().positive('Selecciona una máquina.'),
   empleadoId: z.coerce.number().int().positive('Selecciona un empleado.'),
@@ -10,7 +8,6 @@ export const abrirJornadaSchema = z.object({
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Selecciona la fecha de la jornada.'),
   // Solo se usa si el empleado no tiene horario registrado
   hora: z.string().trim().regex(HORA_REGEX, 'Selecciona una hora de inicio válida.').optional().or(z.literal('')),
-  totalizadorEntrada: opcional,
   notas: z.string().trim().max(500, 'La nota es demasiado larga.').optional().or(z.literal('')),
 });
 
@@ -20,7 +17,6 @@ export const cerrarJornadaSchema = z.object({
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Selecciona la fecha de cierre.'),
   // Solo se usa si el empleado no tiene hora de fin registrada
   hora: z.string().trim().regex(HORA_REGEX, 'Selecciona una hora de fin válida.').optional().or(z.literal('')),
-  totalizadorSalida: opcional,
   notas: z.string().trim().max(500, 'La nota es demasiado larga.').optional(),
 });
 
@@ -30,11 +26,9 @@ export const editarJornadaSchema = z.object({
   empleadoId: z.coerce.number().int().positive('Selecciona un empleado.'),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Selecciona la fecha de la jornada.'),
   hora: z.string().trim().regex(HORA_REGEX, 'Selecciona una hora de inicio válida.').optional().or(z.literal('')),
-  totalizadorEntrada: opcional,
   notas: z.string().trim().max(500, 'La nota es demasiado larga.').optional(),
   fechaCierre: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Selecciona la fecha de cierre.').optional(),
   horaCierre: z.string().trim().regex(HORA_REGEX, 'Selecciona una hora de fin válida.').optional().or(z.literal('')),
-  totalizadorSalida: opcional,
 });
 
 const MONTO_REGEX = /^\d+(\.\d{1,2})?$/;

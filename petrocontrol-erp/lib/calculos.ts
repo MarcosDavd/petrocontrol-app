@@ -126,13 +126,6 @@ export function deCentesimas(value: bigint): string {
   return `${negativo ? '-' : ''}${entero}.${decimales}`;
 }
 
-export function calcularDiferenciaControl(
-  galonesTotalizador: bigint,
-  galonesProductos: bigint
-): bigint {
-  return galonesTotalizador - galonesProductos;
-}
-
 export function calcularCuadreCaja(
   importeEsperadoCentavos: bigint,
   importeDeclaradoCentavos: bigint

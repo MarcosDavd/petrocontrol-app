@@ -53,7 +53,6 @@ export function CerrarJornadaForm({
   pagosRegistrados,
   modulo,
   direccion,
-  conTotalizador,
   notas: notasIniciales,
   empleado,
   horarioFin,
@@ -66,7 +65,6 @@ export function CerrarJornadaForm({
   pagosRegistrados: PagoRegistrado[];
   modulo: string;
   direccion: DireccionContador;
-  conTotalizador: boolean;
   notas: string;
   empleado: string;
   /** Hora de fin del horario del empleado (null si no tiene) */
@@ -81,7 +79,6 @@ export function CerrarJornadaForm({
   );
   const [fecha, setFecha] = useState(fechaSugerida);
   const [horaManual, setHoraManual] = useState('');
-  const [totalizador, setTotalizador] = useState('');
   const [notas, setNotas] = useState(notasIniciales);
   const [pagos, setPagos] = useState<PagoNuevo[]>([]);
   const [siguienteClave, setSiguienteClave] = useState(1);
@@ -223,20 +220,6 @@ export function CerrarJornadaForm({
               </div>
             )}
           </div>
-          {conTotalizador && (
-            <div>
-              <label htmlFor="totalizadorSalida" className="label">Totalizador general de salida (opcional)</label>
-              <input
-                id="totalizadorSalida"
-                name="totalizadorSalida"
-                inputMode="decimal"
-                value={totalizador}
-                onChange={(e) => setTotalizador(e.target.value)}
-                placeholder="0.00"
-                className="field tabular-nums"
-              />
-            </div>
-          )}
         </div>
       </section>
 

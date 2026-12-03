@@ -105,7 +105,6 @@ export function AbrirJornadaForm({
   const [empleadoId, setEmpleadoId] = useState(() => (empleadoFijo && empleados[0] ? String(empleados[0].id) : ''));
   const [fecha, setFecha] = useState(() => hoyLima());
   const [horaManual, setHoraManual] = useState('');
-  const [totalizador, setTotalizador] = useState('');
   const [notas, setNotas] = useState('');
   const maquina = maquinas.find((item) => String(item.id) === maquinaId);
 
@@ -218,18 +217,6 @@ export function AbrirJornadaForm({
           ) : (
             <p className="mt-1 text-xs text-muted">La hora se toma del horario de trabajo del empleado.</p>
           )}
-        </div>
-        <div>
-          <label htmlFor="totalizadorEntrada" className="label">Totalizador general (opcional)</label>
-          <input
-            id="totalizadorEntrada"
-            name="totalizadorEntrada"
-            inputMode="decimal"
-            value={totalizador}
-            onChange={(e) => setTotalizador(e.target.value)}
-            placeholder="0.00"
-            className="field tabular-nums"
-          />
         </div>
       </div>
 

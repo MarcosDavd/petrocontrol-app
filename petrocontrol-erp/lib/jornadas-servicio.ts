@@ -3,7 +3,6 @@ import { db } from './db';
 import {
   aCentesimas,
   calcularDiferenciaApertura,
-  calcularGalonesContador,
   calcularImporte,
   deCentesimas,
 } from './calculos';
@@ -94,7 +93,6 @@ export async function abrirJornada(input: {
   empleadoId: number;
   fecha: string;
   horaManual?: string;
-  totalizadorEntrada?: string;
   notas?: string;
   lecturas: LecturaApertura[];
 }) {
@@ -151,10 +149,6 @@ export async function abrirJornada(input: {
     };
   });
 
-  const totalizadorEntrada = input.totalizadorEntrada
-    ? dec(leer(input.totalizadorEntrada, 'Totalizador de entrada'))
-    : null;
-
   return db.jornada.create({
     data: {
       empleadoId: empleado.id,
@@ -163,7 +157,6 @@ export async function abrirJornada(input: {
       inicio,
       estado: 'ABIERTA',
       notas: input.notas || null,
-      totalizadorEntrada,
       lecturas: { create: lecturas },
     },
   });
@@ -274,22 +267,6 @@ async function calcularCierre(jornada: JornadaCompleta, fin: Date, entradas: Ent
   return cierres;
 }
 
-/** Totalizador de salida y galones según el totalizador (si hay totalizador de entrada). */
-function calcularTotalizador(jornada: JornadaCompleta, totalizadorEntrada: bigint | null, valor: string | undefined) {
-  if (!valor) return { totalizadorSalida: null, galonesTotalizador: null };
-  const totalizadorSalida = leer(valor, 'Totalizador de salida');
-  const galonesTotalizador =
-    totalizadorEntrada === null
-      ? null
-      : calcularGalonesContador({
-          entrada: totalizadorEntrada,
-          salida: totalizadorSalida,
-          modulo: jornada.maquina.moduloContador,
-          direccion: jornada.maquina.direccionTotalizador,
-        });
-  return { totalizadorSalida, galonesTotalizador };
-}
-
 /**
  * Escribe el cierre dentro de una transacción: lecturas ACTUAL, galones e importes,
  * venta de stock (reemplaza la anterior si se está editando) y totales de la jornada.
@@ -300,13 +277,10 @@ async function guardarCierre(
   datos: {
     fin: Date;
     cierres: CierreProducto[];
-    totalizadorEntrada: bigint | null;
-    totalizadorSalida: bigint | null;
-    galonesTotalizador: bigint | null;
     importeDeclarado: bigint;
   }
 ) {
-  const { fin, cierres, galonesTotalizador } = datos;
+  const { fin, cierres } = datos;
   for (const cierre of cierres) {
     await tx.lecturaJornada.update({
       where: { id: cierre.lecturaId },
@@ -342,11 +316,7 @@ async function guardarCierre(
   return {
     estado: 'CERRADA' as const,
     fin,
-    totalizadorEntrada: datos.totalizadorEntrada === null ? null : dec(datos.totalizadorEntrada),
-    totalizadorSalida: datos.totalizadorSalida === null ? null : dec(datos.totalizadorSalida),
-    galonesTotalizador: galonesTotalizador === null ? null : dec(galonesTotalizador),
     galonesProductos: dec(galonesProductos),
-    diferenciaControl: galonesTotalizador === null ? null : dec(galonesTotalizador - galonesProductos),
     importeEsperado: dec(importeEsperado),
     importeDeclarado: dec(datos.importeDeclarado),
     diferenciaCaja: dec(importeEsperado - datos.importeDeclarado),
@@ -363,7 +333,7 @@ const entradasGuardadas = (jornada: JornadaCompleta): Entradas =>
 
 /**
  * Cierra la jornada con el ACTUAL de cada producto: calcula galones e importes,
- * congela precios, compara con el totalizador, cuadra caja y descuenta el stock
+ * congela precios, cuadra caja y descuenta el stock
  * de los tanques (movimiento VENTA).
  * El fin = `fecha` + hora de fin del horario del empleado (`horaManual` solo si no tiene).
  */
@@ -372,7 +342,6 @@ export async function cerrarJornada(
   input: {
     fecha: string;
     horaManual?: string;
-    totalizadorSalida?: string;
     notas?: string;
     lecturas: LecturaCierre[];
     /** Pagos que entrega el empleado; se guardan junto con el cierre (todo o nada). */
@@ -385,8 +354,6 @@ export async function cerrarJornada(
 
   const fin = calcularFin(jornada.empleado, input.fecha, input.horaManual, jornada.inicio);
   const cierres = await calcularCierre(jornada, fin, entradasGuardadas(jornada), input.lecturas);
-  const totalizadorEntrada = jornada.totalizadorEntrada === null ? null : aCentesimas(jornada.totalizadorEntrada);
-  const totalizador = calcularTotalizador(jornada, totalizadorEntrada, input.totalizadorSalida);
 
   // Declarado = pagos ya registrados (si los hubiera) + los que llegan con el cierre
   const pagosNuevos = input.pagos ?? [];
@@ -403,7 +370,7 @@ export async function cerrarJornada(
         })),
       });
     }
-    const totales = await guardarCierre(tx, jornada, { fin, cierres, totalizadorEntrada, ...totalizador, importeDeclarado });
+    const totales = await guardarCierre(tx, jornada, { fin, cierres, importeDeclarado });
     return tx.jornada.update({
       where: { id: jornada.id },
       data: { ...totales, notas: input.notas !== undefined ? input.notas || null : jornada.notas },
@@ -455,8 +422,8 @@ function siguienteJornada(maquinaId: number, jornadaId: number, inicio: Date) {
 
 /**
  * Corrige una jornada abierta o cerrada (errores de digitación).
- * - Abierta: empleado, fecha de inicio, ANTERIOR de cada producto, totalizador de entrada y notas.
- * - Cerrada: además el ACTUAL, la fecha de cierre y el totalizador de salida; se recalculan
+ * - Abierta: empleado, fecha de inicio, ANTERIOR de cada producto y notas.
+ * - Cerrada: además el ACTUAL y la fecha de cierre; se recalculan
  *   galones, precio (vigente al fin de la jornada), importes, venta de stock y cuadre de caja.
  * La máquina no se cambia (define los productos y la secuencia de contadores).
  * También se recalcula el salto de contador de la jornada siguiente de la máquina.
@@ -467,11 +434,10 @@ export async function editarJornada(
     empleadoId: number;
     fecha: string;
     horaManual?: string;
-    totalizadorEntrada?: string;
     notas?: string;
     entradas: LecturaApertura[];
     /** Obligatorio si la jornada está cerrada. */
-    cierre?: { fecha: string; horaManual?: string; totalizadorSalida?: string; lecturas: LecturaCierre[] };
+    cierre?: { fecha: string; horaManual?: string; lecturas: LecturaCierre[] };
     /**
      * Mantiene el inicio y el fin guardados e ignora `fecha`/`horaManual` (corrección hecha por el
      * empleado: solo cambia lecturas y notas). Sin esto se recalcularían con el horario actual.
@@ -514,16 +480,15 @@ export async function editarJornada(
     })
   );
   const diferencias = await calcularDiferenciasApertura(jornada.maquina, inicio, jornada.id, entradas);
-  const totalizadorEntrada = input.totalizadorEntrada ? leer(input.totalizadorEntrada, 'Totalizador de entrada') : null;
 
-  let cierreCalculado: { fin: Date; cierres: CierreProducto[]; totalizador: ReturnType<typeof calcularTotalizador> } | null = null;
+  let cierreCalculado: { fin: Date; cierres: CierreProducto[] } | null = null;
   if (cerrada && input.cierre) {
     const fin =
       input.conservarFechas && jornada.fin
         ? jornada.fin
         : calcularFin(empleado, input.cierre.fecha, input.cierre.horaManual, inicio);
     const cierres = await calcularCierre(jornada, fin, entradas, input.cierre.lecturas);
-    cierreCalculado = { fin, cierres, totalizador: calcularTotalizador(jornada, totalizadorEntrada, input.cierre.totalizadorSalida) };
+    cierreCalculado = { fin, cierres };
   }
 
   // Jornadas siguientes antes y después del cambio (si se movió la fecha, pueden ser distintas)
@@ -547,15 +512,12 @@ export async function editarJornada(
       empleadoId: empleado.id,
       inicio,
       notas: input.notas !== undefined ? input.notas || null : jornada.notas,
-      totalizadorEntrada: totalizadorEntrada === null ? null : dec(totalizadorEntrada),
     };
     if (!cierreCalculado) return tx.jornada.update({ where: { id: jornada.id }, data: comunes });
 
     const totales = await guardarCierre(tx, jornada, {
       fin: cierreCalculado.fin,
       cierres: cierreCalculado.cierres,
-      totalizadorEntrada,
-      ...cierreCalculado.totalizador,
       importeDeclarado: sumaPagos(jornada.pagos),
     });
     return tx.jornada.update({ where: { id: jornada.id }, data: { ...totales, ...comunes } });

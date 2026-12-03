@@ -82,7 +82,7 @@ enum DireccionContador {
   BAJA
 }
 
-// Cada máquina tiene un contador general (opcional) y, por cada producto que despacha,
+// Por cada producto que despacha, cada máquina tiene
 // dos contadores: manguera de atrás y manguera de adelante.
 // Un empleado atiende toda la máquina (ambas mangueras de todos sus productos).
 model Maquina {
@@ -97,7 +97,7 @@ model Maquina {
   // Fórmula: galones = (salida - entrada) mod modulo   (si SUBE)
   //          galones = (entrada - salida) mod modulo   (si BAJA)
   moduloContador       BigInt            @default(100000000)
-  direccionTotalizador DireccionContador @default(BAJA) // contador general (a confirmar con prueba)
+  direccionTotalizador DireccionContador @default(BAJA) // en desuso (el totalizador ya no se registra)
   direccionProductos   DireccionContador @default(SUBE) // contadores por manguera (en la planilla suben)
 
   productos MaquinaCombustible[]
@@ -225,14 +225,14 @@ model Jornada {
   // Define el plazo para eliminarla (ver lib/jornada.ts).
   createdAt  DateTime      @default(now())
 
-  // Contador general de la máquina (opcional). Control cruzado.
+  // En desuso: el totalizador general ya no se registra. Se conservan por las jornadas antiguas.
   totalizadorEntrada Decimal? @db.Decimal(12, 2)
   totalizadorSalida  Decimal? @db.Decimal(12, 2)
   galonesTotalizador Decimal? @db.Decimal(12, 2)
 
   // Calculados y congelados al cerrar la jornada
   galonesProductos  Decimal? @db.Decimal(12, 2) // suma de los galones de todos los productos
-  diferenciaControl Decimal? @db.Decimal(12, 2) // totalizador - productos (debe ser 0)
+  diferenciaControl Decimal? @db.Decimal(12, 2) // en desuso (totalizador - productos)
   importeEsperado   Decimal? @db.Decimal(12, 2) // suma de importes por producto
   importeDeclarado  Decimal? @db.Decimal(12, 2) // suma de pagos (incluye descuentos)
   diferenciaCaja    Decimal? @db.Decimal(12, 2) // esperado - declarado (<0 sobrante, >0 faltante)

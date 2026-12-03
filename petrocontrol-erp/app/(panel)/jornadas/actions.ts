@@ -60,7 +60,6 @@ export async function abrirJornadaAction(_prev: EstadoFormulario, formData: Form
       empleadoId: usuario.rol === 'EMPLEADO' ? usuario.empleadoId! : parsed.data.empleadoId,
       fecha: parsed.data.fecha,
       horaManual: parsed.data.hora || undefined,
-      totalizadorEntrada: parsed.data.totalizadorEntrada || undefined,
       notas: parsed.data.notas || undefined,
       lecturas: [...atras.keys()].map((combustibleId) => ({
         combustibleId,
@@ -99,7 +98,6 @@ export async function cerrarJornadaAction(_prev: EstadoFormulario, formData: For
     await cerrarJornada(parsed.data.jornadaId, {
       fecha: parsed.data.fecha,
       horaManual: parsed.data.hora || undefined,
-      totalizadorSalida: parsed.data.totalizadorSalida || undefined,
       notas: parsed.data.notas,
       lecturas: [...atras.keys()].map((combustibleId) => ({
         combustibleId,
@@ -126,7 +124,7 @@ export async function editarJornadaAction(_prev: EstadoFormulario, formData: For
 
   const denegado = await verificarJornadaPropia(usuario, datos.jornadaId);
   if (denegado) return { error: denegado };
-  // El empleado corrige lecturas, totalizador y notas; la fecha y el empleado de la jornada
+  // El empleado corrige lecturas y notas; la fecha y el empleado de la jornada
   // solo los cambia el admin (se ignora lo que llegue en el formulario)
   const esEmpleado = usuario.rol === 'EMPLEADO';
 
@@ -142,7 +140,6 @@ export async function editarJornadaAction(_prev: EstadoFormulario, formData: For
       conservarFechas: esEmpleado,
       fecha: datos.fecha,
       horaManual: datos.hora || undefined,
-      totalizadorEntrada: datos.totalizadorEntrada || undefined,
       notas: datos.notas,
       entradas: [...entradaAtras.keys()].map((combustibleId) => ({
         combustibleId,
@@ -154,7 +151,6 @@ export async function editarJornadaAction(_prev: EstadoFormulario, formData: For
         ? {
             fecha: datos.fechaCierre,
             horaManual: datos.horaCierre || undefined,
-            totalizadorSalida: datos.totalizadorSalida || undefined,
             lecturas: [...salidaAtras.keys()].map((combustibleId) => ({
               combustibleId,
               salidaAtras: salidaAtras.get(combustibleId) ?? '',

@@ -75,8 +75,6 @@ export default async function EditarJornadaPage({ params }: { params: Promise<{ 
           hora={inicio.hora}
           fechaCierre={fin?.fecha ?? ''}
           horaCierre={fin?.hora ?? ''}
-          totalizadorEntrada={texto(jornada.totalizadorEntrada)}
-          totalizadorSalida={texto(jornada.totalizadorSalida)}
           notas={jornada.notas ?? ''}
           modulo={jornada.maquina.moduloContador.toString()}
           direccion={jornada.maquina.direccionProductos}

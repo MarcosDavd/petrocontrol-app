@@ -4,7 +4,6 @@ type Num = { toString(): string } | null;
 
 export type JornadaConAlertas = {
   diferenciaCaja: Num;
-  diferenciaControl: Num;
   lecturas: { diferenciaApertura: Num; combustible?: { nombre: string } }[];
 };
 
@@ -13,7 +12,6 @@ const n = (value: Num) => (value === null ? 0 : Number(value.toString()));
 
 export function calcularAlertas(jornada: JornadaConAlertas) {
   const caja = n(jornada.diferenciaCaja);
-  const control = n(jornada.diferenciaControl);
   const saltos = jornada.lecturas.filter((lectura) => Math.abs(n(lectura.diferenciaApertura)) > TOLERANCIA);
 
   const alertas: { tono: 'danger' | 'warning'; texto: string; detalle: string }[] = [];
@@ -34,13 +32,6 @@ export function calcularAlertas(jornada: JornadaConAlertas) {
       tono: 'danger',
       texto: saltos.length === 1 ? `Salto de contador: ${porProducto}` : `Salto de contador en ${saltos.length} productos`,
       detalle: `${porProducto}. El ANTERIOR de esta jornada no coincide con el ACTUAL de la jornada previa de la máquina: si es positivo se despachó combustible sin registrar; si es negativo, revisa la digitación.`,
-    });
-  }
-  if (Math.abs(control) > TOLERANCIA) {
-    alertas.push({
-      tono: 'warning',
-      texto: `Totalizador ${control > 0 ? '+' : ''}${formatoNumero(control)} gal`,
-      detalle: 'El totalizador general no coincide con la suma de los productos.',
     });
   }
   return alertas;
