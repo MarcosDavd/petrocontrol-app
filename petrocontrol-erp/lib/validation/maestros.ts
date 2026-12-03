@@ -22,6 +22,9 @@ export const estacionSchema = z.object({
   activa: casilla,
 });
 
+/** Edición de una estación existente: nombre y dirección (el estado se cambia aparte). */
+export const estacionEdicionSchema = estacionSchema.pick({ nombre: true, direccion: true });
+
 export const maquinaSchema = z.object({
   estacionId: z.coerce.number().int().positive('La estación es obligatoria.'),
   nombre: z.string().trim().min(2, 'El nombre de la máquina es obligatorio.'),

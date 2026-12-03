@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Building2, ChevronRight, Monitor, Plus } from 'lucide-react';
+import { Building2, ChevronRight, Monitor, Pencil, Plus } from 'lucide-react';
 import { db } from '@/lib/db';
 import { EmptyState, PageHeader } from '@/components/page-header';
 import { BotonEstado } from '@/components/boton-estado';
@@ -144,6 +144,18 @@ export default async function EstacionesPage() {
                   {estacion.nombre}
                 </h2>
                 <p className="text-sm text-muted">{estacion.direccion || 'Sin dirección registrada'}</p>
+                <details className="mt-2">
+                  <summary className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-primary">
+                    <Pencil className="h-3.5 w-3.5" aria-hidden /> Editar
+                  </summary>
+                  <form action={`/api/estaciones/${estacion.id}`} method="post" className="mt-3 space-y-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <input name="nombre" defaultValue={estacion.nombre} minLength={2} aria-label="Nombre de la estación" className="field" required />
+                      <input name="direccion" defaultValue={estacion.direccion ?? ''} placeholder="Dirección" aria-label="Dirección" className="field" />
+                    </div>
+                    <button type="submit" className="btn-primary w-full sm:w-auto">Guardar cambios</button>
+                  </form>
+                </details>
               </div>
               <div className="flex items-center gap-2">
                 <BotonEstado

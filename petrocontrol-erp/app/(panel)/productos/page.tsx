@@ -1,4 +1,4 @@
-import { History, Plus, Tag } from 'lucide-react';
+import { History, Pencil, Plus, Tag } from 'lucide-react';
 import { db } from '@/lib/db';
 import { EmptyState, PageHeader } from '@/components/page-header';
 import { formatoFecha, formatoSoles } from '@/lib/formato';
@@ -88,6 +88,15 @@ export default async function ProductosPage({ searchParams }: { searchParams: Pr
                       <span className="hidden text-xs text-muted sm:block">
                         {combustible._count.maquinas} máquina(s) y {combustible._count.tanques} tanque(s)
                       </span>
+                      <details className="mt-1">
+                        <summary className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-primary">
+                          <Pencil className="h-3.5 w-3.5" aria-hidden /> Editar
+                        </summary>
+                        <form action={`/api/combustibles/${combustible.id}`} method="post" className="mt-2 flex flex-col gap-2">
+                          <input name="nombre" defaultValue={combustible.nombre} minLength={2} aria-label="Nombre del producto" className="field py-2" required />
+                          <button type="submit" className="btn-primary py-2">Guardar</button>
+                        </form>
+                      </details>
                     </td>
                     {estaciones.map((estacion) => {
                       const { vigente, programado } = buscar(estacion.id, combustible.id);
