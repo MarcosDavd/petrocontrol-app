@@ -171,7 +171,6 @@ export default async function JornadaDetallePage({
           <CerrarJornadaForm
             jornadaId={jornada.id}
             modulo={jornada.maquina.moduloContador.toString()}
-            direccion={jornada.maquina.direccionProductos}
             empleado={jornada.empleado.nombre}
             horarioFin={jornada.empleado.horarioFin}
             fechaSugerida={fechaFinSugerida}

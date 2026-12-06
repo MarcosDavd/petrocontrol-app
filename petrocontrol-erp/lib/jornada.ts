@@ -23,8 +23,8 @@ export type LecturaProducto = {
 export class LecturaInvalidaError extends ErrorNegocio {}
 
 /**
- * Calcula los galones despachados por un producto en la jornada:
- *   (ACTUAL atrás - ANTERIOR atrás) + (ACTUAL adelante - ANTERIOR adelante)
+ * Calcula los galones despachados por un producto en la jornada según la dirección de su contador.
+ * SUBE usa (ACTUAL - ANTERIOR); BAJA usa (ANTERIOR - ACTUAL), por cada manguera.
  * Si alguna manguera "retrocede" solo se acepta cuando el usuario confirma que el
  * contador pasó por 0 (huboReinicio); en otro caso es un error de digitación.
  */

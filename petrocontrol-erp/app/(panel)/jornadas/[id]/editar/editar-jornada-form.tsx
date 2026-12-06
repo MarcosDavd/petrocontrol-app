@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
-import { aCentesimas, deCentesimas, type DireccionContador } from '@/lib/calculos';
+import { aCentesimas, deCentesimas, direccionContadorProducto } from '@/lib/calculos';
 import { calcularGalonesLectura } from '@/lib/jornada';
 import { editarJornadaAction, type EstadoFormulario } from '../../actions';
 import { formatoFechaHora } from '@/lib/formato';
@@ -28,7 +28,7 @@ export type EmpleadoOpcion = {
 };
 
 /** Galones con las lecturas escritas (para ver el efecto de la corrección antes de guardar). */
-function galones(l: LecturaEditable, modulo: string, direccion: DireccionContador) {
+function galones(l: LecturaEditable, modulo: string) {
   try {
     return {
       ok: true as const,
@@ -41,7 +41,7 @@ function galones(l: LecturaEditable, modulo: string, direccion: DireccionContado
             salidaAdelante: aCentesimas(l.salidaAdelante),
             huboReinicio: l.reinicio,
           },
-          { modulo: BigInt(modulo), direccion, producto: l.nombre }
+          { modulo: BigInt(modulo), direccion: direccionContadorProducto(l.nombre), producto: l.nombre }
         )
       )} gal`,
     };
@@ -99,7 +99,6 @@ export function EditarJornadaForm({
   notas: notasIniciales,
   lecturas: lecturasIniciales,
   modulo,
-  direccion,
 }: {
   jornadaId: number;
   cerrada: boolean;
@@ -117,7 +116,6 @@ export function EditarJornadaForm({
   notas: string;
   lecturas: LecturaEditable[];
   modulo: string;
-  direccion: DireccionContador;
 }) {
   const [estado, formAction, pending] = useActionState<EstadoFormulario, FormData>(editarJornadaAction, {});
   const [empleadoId, setEmpleadoId] = useState(empleadoInicial);
@@ -233,7 +231,7 @@ export function EditarJornadaForm({
           {lecturas.map((l) => {
             const id = l.combustibleId;
             const antes = original(id);
-            const preview = cerrada ? galones(l, modulo, direccion) : null;
+            const preview = cerrada ? galones(l, modulo) : null;
             return (
               <fieldset key={id} className="item space-y-3 p-3">
                 <legend className="sr-only">{l.nombre}</legend>

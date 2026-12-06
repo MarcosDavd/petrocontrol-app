@@ -4,6 +4,7 @@ import { useActionState, useMemo, useState } from 'react';
 import { CircleAlert, Info } from 'lucide-react';
 import { abrirJornadaAction, type EstadoFormulario } from './actions';
 import { hoyLima } from '@/lib/zona-horaria';
+import { direccionContadorProducto } from '@/lib/calculos';
 
 export type MaquinaOpcion = {
   id: number;
@@ -29,9 +30,12 @@ export type EmpleadoOpcion = {
   enJornada: string | null;
 };
 
-function AvisoDiferencia({ previo, actual }: { previo: string | null; actual: string }) {
+function AvisoDiferencia({ nombre, previo, actual }: { nombre: string; previo: string | null; actual: string }) {
   if (previo === null || actual.trim() === '') return null;
-  const diferencia = Number(actual.replace(',', '.')) - Number(previo);
+  const direccion = direccionContadorProducto(nombre);
+  const valorActual = Number(actual.replace(',', '.'));
+  const valorPrevio = Number(previo);
+  const diferencia = direccion === 'SUBE' ? valorActual - valorPrevio : valorPrevio - valorActual;
   if (!Number.isFinite(diferencia) || Math.abs(diferencia) < 0.005) return null;
   return (
     <p className="mt-1 flex items-center gap-1 text-xs font-medium text-danger">
@@ -64,7 +68,7 @@ function FilaProducto({ producto }: { producto: MaquinaOpcion['productos'][numbe
             className="field tabular-nums"
             required
           />
-          <AvisoDiferencia previo={producto.previoAtras} actual={atras} />
+          <AvisoDiferencia nombre={producto.nombre} previo={producto.previoAtras} actual={atras} />
         </div>
         <div>
           <label htmlFor={`ed-${id}`} className="label">Adelante</label>
@@ -78,7 +82,7 @@ function FilaProducto({ producto }: { producto: MaquinaOpcion['productos'][numbe
             className="field tabular-nums"
             required
           />
-          <AvisoDiferencia previo={producto.previoAdelante} actual={adelante} />
+          <AvisoDiferencia nombre={producto.nombre} previo={producto.previoAdelante} actual={adelante} />
         </div>
       </div>
     </fieldset>

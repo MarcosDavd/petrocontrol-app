@@ -8,6 +8,7 @@ import { EmptyState, PageHeader } from '@/components/page-header';
 import { BotonEstado } from '@/components/boton-estado';
 import { formatoFechaHora, formatoGalones, formatoNumero } from '@/lib/formato';
 import { exigirAdmin } from '@/lib/sesion';
+import { direccionContadorProducto } from '@/lib/calculos';
 
 const DIRECCION = { SUBE: 'Sube (de menor a mayor)', BAJA: 'Baja (de mayor a menor)' } as const;
 
@@ -18,7 +19,7 @@ async function getMaquina(id: number, paginaPedida: string | undefined) {
     where: { id },
     include: {
       estacion: true,
-      productos: { select: { combustibleId: true } },
+      productos: { select: { combustibleId: true, combustible: { select: { nombre: true } } } },
       _count: { select: { jornadas: true } },
     },
   });
@@ -152,10 +153,12 @@ export default async function MaquinaPage({
         <div className="card">
           <h2 className="card-title"><Gauge className="h-5 w-5 text-primary" aria-hidden />Contadores</h2>
           <dl className="divide-y divide-border text-sm">
-            <div className="flex items-baseline justify-between gap-4 py-2.5">
-              <dt className="text-muted">Contadores por producto</dt>
-              <dd className="text-right font-medium">{DIRECCION[maquina.direccionProductos]}</dd>
-            </div>
+            {maquina.productos.map(({ combustible }) => (
+              <div key={combustible.nombre} className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-muted">{combustible.nombre}</dt>
+                <dd className="text-right font-medium">{DIRECCION[direccionContadorProducto(combustible.nombre)]}</dd>
+              </div>
+            ))}
             <div className="flex items-baseline justify-between gap-4 py-2.5">
               <dt className="text-muted">Vuelve a cero después de</dt>
               <dd className="text-right font-medium tabular-nums">{formatoNumero(maximoContador)}</dd>

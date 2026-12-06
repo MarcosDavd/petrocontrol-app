@@ -5,6 +5,7 @@ import {
   calcularDiferenciaApertura,
   calcularImporte,
   deCentesimas,
+  direccionContadorProducto,
 } from './calculos';
 import { calcularGalonesLectura, puedeEliminarJornada } from './jornada';
 import { ErrorNegocio } from './errores';
@@ -126,7 +127,6 @@ export async function abrirJornada(input: {
   await exigirEmpleadoLibre(empleado);
 
   const previas = await obtenerLecturasPrevias(maquina.id, inicio);
-  const direccion = maquina.direccionProductos;
 
   const lecturas = maquina.productos.map(({ combustible }) => {
     const lectura = input.lecturas.find((item) => item.combustibleId === combustible.id);
@@ -136,6 +136,7 @@ export async function abrirJornada(input: {
     const entradaAdelante = leer(lectura.entradaAdelante, `${combustible.nombre} · adelante`);
 
     const previa = previas.get(combustible.id);
+    const direccion = direccionContadorProducto(combustible.nombre);
     const diferenciaApertura = previa
       ? calcularDiferenciaApertura({ salidaPrevia: aCentesimas(previa.salidaAtras), entradaActual: entradaAtras, direccion }) +
         calcularDiferenciaApertura({ salidaPrevia: aCentesimas(previa.salidaAdelante), entradaActual: entradaAdelante, direccion })
@@ -232,7 +233,7 @@ async function calcularCierre(jornada: JornadaCompleta, fin: Date, entradas: Ent
           salidaAdelante,
           huboReinicio: datos.huboReinicio,
         },
-        { modulo: maquina.moduloContador, direccion: maquina.direccionProductos, producto }
+        { modulo: maquina.moduloContador, direccion: direccionContadorProducto(producto), producto }
       );
 
       // Precio de ESTA estación (cada estación tiene los suyos) vigente al fin de la jornada
@@ -382,11 +383,13 @@ export async function cerrarJornada(
  * Diferencia entre el ANTERIOR de cada producto de la jornada y el ACTUAL de la jornada
  * cerrada previa de la misma máquina (salto de contador). null si no hay jornada previa.
  */
-async function calcularDiferenciasApertura(maquina: { id: number; direccionProductos: JornadaCompleta['maquina']['direccionProductos'] }, inicio: Date, jornadaId: number, entradas: Entradas) {
-  const previas = await obtenerLecturasPrevias(maquina.id, inicio, jornadaId);
-  const direccion = maquina.direccionProductos;
+async function calcularDiferenciasApertura(jornada: JornadaCompleta, inicio: Date, entradas: Entradas) {
+  const previas = await obtenerLecturasPrevias(jornada.maquinaId, inicio, jornada.id);
   return new Map(
-    [...entradas.entries()].map(([combustibleId, entrada]) => {
+    jornada.lecturas.map((lectura) => {
+      const combustibleId = lectura.combustibleId;
+      const entrada = entradas.get(combustibleId)!;
+      const direccion = direccionContadorProducto(lectura.combustible.nombre);
       const previa = previas.get(combustibleId);
       const diferencia = previa
         ? calcularDiferenciaApertura({ salidaPrevia: aCentesimas(previa.salidaAtras), entradaActual: entrada.atras, direccion }) +
@@ -401,7 +404,7 @@ async function calcularDiferenciasApertura(maquina: { id: number; direccionProdu
 async function recalcularSaltoApertura(jornadaId: number) {
   const jornada = await db.jornada.findUnique({ where: { id: jornadaId }, include: INCLUIR_JORNADA });
   if (!jornada) return;
-  const diferencias = await calcularDiferenciasApertura(jornada.maquina, jornada.inicio, jornada.id, entradasGuardadas(jornada));
+  const diferencias = await calcularDiferenciasApertura(jornada, jornada.inicio, entradasGuardadas(jornada));
   for (const lectura of jornada.lecturas) {
     const diferencia = diferencias.get(lectura.combustibleId) ?? null;
     await db.lecturaJornada.update({
@@ -479,7 +482,7 @@ export async function editarJornada(
       ];
     })
   );
-  const diferencias = await calcularDiferenciasApertura(jornada.maquina, inicio, jornada.id, entradas);
+  const diferencias = await calcularDiferenciasApertura(jornada, inicio, entradas);
 
   let cierreCalculado: { fin: Date; cierres: CierreProducto[] } | null = null;
   if (cerrada && input.cierre) {

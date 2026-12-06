@@ -77,7 +77,6 @@ export default async function EditarJornadaPage({ params }: { params: Promise<{ 
           horaCierre={fin?.hora ?? ''}
           notas={jornada.notas ?? ''}
           modulo={jornada.maquina.moduloContador.toString()}
-          direccion={jornada.maquina.direccionProductos}
           lecturas={jornada.lecturas.map((l) => ({
             combustibleId: l.combustibleId,
             nombre: l.combustible.nombre,

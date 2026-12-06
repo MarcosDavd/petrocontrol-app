@@ -1,5 +1,9 @@
 export type DireccionContador = 'SUBE' | 'BAJA';
 
+export function direccionContadorProducto(nombre: string): DireccionContador {
+  return nombre.trim().toUpperCase() === 'GLP' ? 'BAJA' : 'SUBE';
+}
+
 export function calcularGalonesContador({
   entrada,
   salida,

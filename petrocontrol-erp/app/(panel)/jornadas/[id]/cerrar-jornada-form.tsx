@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { aCentesimas, calcularImporte, deCentesimas, type DireccionContador } from '@/lib/calculos';
+import { aCentesimas, calcularImporte, deCentesimas, direccionContadorProducto } from '@/lib/calculos';
 import { calcularGalonesLectura } from '@/lib/jornada';
 import { formatoSoles } from '@/lib/formato';
 import { ETIQUETA_MEDIO, type MedioPago } from '@/lib/pagos';
@@ -26,7 +26,7 @@ const MEDIOS = Object.entries(ETIQUETA_MEDIO) as [MedioPago, string][];
 const MONTO_REGEX = /^\d+([.,]\d{1,2})?$/;
 
 /** Galones vendidos según las lecturas escritas (null si faltan datos o hay un error). */
-function calcularGalones(lectura: LecturaAbierta, valores: Valores, modulo: string, direccion: DireccionContador) {
+function calcularGalones(lectura: LecturaAbierta, valores: Valores, modulo: string) {
   if (!valores.atras || !valores.adelante) return null;
   try {
     const galones = calcularGalonesLectura(
@@ -37,7 +37,7 @@ function calcularGalones(lectura: LecturaAbierta, valores: Valores, modulo: stri
         salidaAdelante: aCentesimas(valores.adelante),
         huboReinicio: valores.reinicio,
       },
-      { modulo: BigInt(modulo), direccion, producto: lectura.nombre }
+      { modulo: BigInt(modulo), direccion: direccionContadorProducto(lectura.nombre), producto: lectura.nombre }
     );
     return { ok: true as const, galones };
   } catch (error) {
@@ -52,7 +52,6 @@ export function CerrarJornadaForm({
   lecturas,
   pagosRegistrados,
   modulo,
-  direccion,
   notas: notasIniciales,
   empleado,
   horarioFin,
@@ -64,7 +63,6 @@ export function CerrarJornadaForm({
   /** Pagos guardados antes del cierre (versiones anteriores de la app); se suman a los nuevos. */
   pagosRegistrados: PagoRegistrado[];
   modulo: string;
-  direccion: DireccionContador;
   notas: string;
   empleado: string;
   /** Hora de fin del horario del empleado (null si no tiene) */
@@ -97,7 +95,7 @@ export function CerrarJornadaForm({
   // Resumen en vivo: venta según contadores (galones x precio de la estación) vs. lo que entrega el empleado
   const calculos = lecturas.map((lectura) => ({
     lectura,
-    resultado: calcularGalones(lectura, valores[lectura.combustibleId], modulo, direccion),
+    resultado: calcularGalones(lectura, valores[lectura.combustibleId], modulo),
   }));
   const lecturasCompletas = calculos.every((c) => c.resultado?.ok);
   const sinPrecio = lecturas.filter((l) => l.precio === null).map((l) => l.nombre);

@@ -4,7 +4,16 @@ import {
   calcularGalonesContador,
   calcularGalonesProducto,
   calcularImporte,
+  direccionContadorProducto,
 } from './calculos';
+
+describe('direccionContadorProducto', () => {
+  it('usa contador descendente para GLP y ascendente para los demás', () => {
+    expect(direccionContadorProducto('GLP')).toBe('BAJA');
+    expect(direccionContadorProducto('glp')).toBe('BAJA');
+    expect(direccionContadorProducto('Diesel')).toBe('SUBE');
+  });
+});
 
 describe('calcularGalonesContador', () => {
   it('suma sin reinicio', () => {

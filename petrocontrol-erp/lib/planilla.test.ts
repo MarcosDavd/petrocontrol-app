@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aCentesimas, calcularDiferenciaApertura, calcularImporte, deCentesimas } from './calculos';
+import { aCentesimas, calcularDiferenciaApertura, calcularImporte, deCentesimas, direccionContadorProducto } from './calculos';
 import { calcularGalonesLectura, LecturaInvalidaError } from './jornada';
 
 // Datos reales de la planilla Excel (20/6 al 26/6):
@@ -56,6 +56,46 @@ describe('planilla Excel', () => {
       }
     });
   }
+
+  it('calcula GLP con lecturas descendentes', () => {
+    const galones = calcularGalonesLectura(
+      {
+        entradaAtras: aCentesimas('500'),
+        entradaAdelante: aCentesimas('300'),
+        salidaAtras: aCentesimas('450'),
+        salidaAdelante: aCentesimas('250'),
+        huboReinicio: false,
+      },
+      { modulo: 100_000_000n, direccion: direccionContadorProducto('GLP'), producto: 'GLP' }
+    );
+
+    expect(deCentesimas(galones)).toBe('100.00');
+  });
+
+  it('rechaza una lectura ascendente de GLP sin reinicio confirmado', () => {
+    expect(() =>
+      calcularGalonesLectura(
+        {
+          entradaAtras: aCentesimas('450'),
+          entradaAdelante: aCentesimas('250'),
+          salidaAtras: aCentesimas('500'),
+          salidaAdelante: aCentesimas('300'),
+          huboReinicio: false,
+        },
+        { modulo: 100_000_000n, direccion: direccionContadorProducto('GLP'), producto: 'GLP' }
+      )
+    ).toThrow(LecturaInvalidaError);
+  });
+
+  it('interpreta el descenso de GLP al detectar diferencias entre jornadas', () => {
+    expect(
+      calcularDiferenciaApertura({
+        salidaPrevia: aCentesimas('500'),
+        entradaActual: aCentesimas('450'),
+        direccion: direccionContadorProducto('GLP'),
+      })
+    ).toBe(5_000n);
+  });
 
   it('detecta galones despachados entre jornadas (Premium atrás 20/6 → 21/6)', () => {
     // ACTUAL 20/6 = 279,32 ; ANTERIOR 21/6 = 292,42 → 13,10 gal sin registrar
